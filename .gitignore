@@ -2,20 +2,14 @@
 .env.*
 !.env.example
 
-*.log
+backups/
+data/
 *.sqlite
 *.sqlite3
 
-uploads/
-storage/
+deck-images/
+
+*.log
 
 .DS_Store
 Thumbs.db
-
-.idea/
-.vscode/
-
-vendor/
-node_modules/
-
-backups/

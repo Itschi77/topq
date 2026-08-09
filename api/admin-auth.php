@@ -1,36 +1,44 @@
 <?php
 
-function admin_auth_require_mysqli($mysqli, $input)
+function admin_auth_require_pdo(PDO $db, array $input): array
 {
     $sessionsTable = 'app_sessions';
+
     $adminToken = trim((string)($input['adminToken'] ?? ''));
+
     if ($adminToken === '' || !preg_match('/^[0-9a-f]{64}$/', $adminToken)) {
-        json_response(401, ['error' => 'Kein gueltiger Admin-Token.']);
+        json_response(401, [
+            'error' => 'Kein gueltiger Admin-Token.',
+        ]);
     }
 
-    $mysqli->query("DELETE FROM {$sessionsTable} WHERE expires_at < NOW()");
-
-    $sessStmt = $mysqli->prepare(
-        "SELECT username, role FROM {$sessionsTable} WHERE token = ? AND expires_at > NOW() LIMIT 1"
+    $db->exec(
+        "DELETE FROM {$sessionsTable}
+         WHERE expires_at < CURRENT_TIMESTAMP"
     );
-    if (!$sessStmt) {
-        json_response(500, ['error' => 'Session-Validierung fehlgeschlagen.']);
-    }
 
-    $sessStmt->bind_param('s', $adminToken);
-    if (!$sessStmt->execute()) {
-        json_response(500, ['error' => 'Session-Validierung fehlgeschlagen.', 'detail' => $sessStmt->error]);
-    }
+    $stmt = $db->prepare(
+        "SELECT username, role
+         FROM {$sessionsTable}
+         WHERE token = :token
+           AND expires_at > CURRENT_TIMESTAMP
+         LIMIT 1"
+    );
 
-    $sessResult = $sessStmt->get_result();
-    $sessionRow = $sessResult ? $sessResult->fetch_assoc() : null;
+    $stmt->execute([
+        ':token' => $adminToken,
+    ]);
 
-    if (!$sessionRow || ($sessionRow['role'] ?? '') !== 'admin') {
-        json_response(403, ['error' => 'Kein Adminzugriff.']);
+    $session = $stmt->fetch();
+
+    if (!$session || ($session['role'] ?? '') !== 'admin') {
+        json_response(403, [
+            'error' => 'Kein Adminzugriff.',
+        ]);
     }
 
     return [
-        'username' => (string)$sessionRow['username'],
+        'username' => (string)$session['username'],
         'token' => $adminToken,
     ];
 }

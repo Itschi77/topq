@@ -1,92 +1,201 @@
 <?php
+
 header('Content-Type: application/json; charset=utf-8');
 
-function json_response($statusCode, $payload)
+function json_response(int $statusCode, array $payload): never
 {
     http_response_code($statusCode);
-    echo json_encode($payload);
+
+    echo json_encode(
+        $payload,
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+    );
+
     exit;
 }
 
-set_exception_handler(function ($exception) {
+set_exception_handler(function (Throwable $exception): void {
+    error_log(
+        '[TOPQ upload-image] ' . $exception->getMessage()
+    );
+
     json_response(500, [
         'error' => 'Unerwarteter Serverfehler.',
-        'detail' => $exception->getMessage(),
     ]);
-});
-
-set_error_handler(function ($severity, $message, $file, $line) {
-    throw new ErrorException($message, 0, $severity, $file, $line);
 });
 
 require_once __DIR__ . '/admin-auth.php';
 
-$config = require __DIR__ . '/db-config.php';
-$host = isset($config['host']) ? $config['host'] : '127.0.0.1';
-$port = isset($config['port']) ? (int)$config['port'] : 3306;
-$socket = isset($config['socket']) ? $config['socket'] : null;
-$database = isset($config['database']) ? $config['database'] : '';
-$username = isset($config['username']) ? $config['username'] : '';
-$password = isset($config['password']) ? $config['password'] : '';
+require __DIR__ . '/db-config.php';
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-    json_response(405, ['error' => 'Nur POST wird unterstuetzt.']);
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    json_response(405, [
+        'error' => 'Nur POST wird unterstuetzt.',
+    ]);
 }
 
-$mysqli = mysqli_init();
-if ($mysqli === false) {
-    json_response(500, ['error' => 'mysqli konnte nicht initialisiert werden.']);
-}
-@$mysqli->real_connect($host, $username, $password, $database, $port, $socket ?: null);
-if ($mysqli->connect_errno) {
-    json_response(500, ['error' => 'Datenbank-Verbindung fehlgeschlagen.', 'detail' => $mysqli->connect_error]);
-}
-$mysqli->set_charset('utf8mb4');
+$db = topq_db();
 
-$adminToken = trim((string)($_POST['adminToken'] ?? ''));
-admin_auth_require_mysqli($mysqli, ['adminToken' => $adminToken]);
+$adminToken = trim(
+    (string)($_POST['adminToken'] ?? '')
+);
 
-$deckId = preg_replace('/[^a-z0-9\-]/i', '-', (string)($_POST['deckId'] ?? ''));
+admin_auth_require_pdo(
+    $db,
+    ['adminToken' => $adminToken]
+);
+
+$deckId = preg_replace(
+    '/[^a-z0-9\-]/i',
+    '-',
+    (string)($_POST['deckId'] ?? '')
+);
+
+$deckId = trim((string)$deckId, '-');
+
 if ($deckId === '') {
     $deckId = 'custom-deck';
 }
 
 if (!isset($_FILES['image']) || !is_array($_FILES['image'])) {
-    json_response(400, ['error' => 'Keine Datei empfangen.']);
+    json_response(400, [
+        'error' => 'Keine Datei empfangen.',
+    ]);
 }
 
 $file = $_FILES['image'];
-if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-    json_response(400, ['error' => 'Upload fehlgeschlagen.']);
+
+if (
+    ($file['error'] ?? UPLOAD_ERR_NO_FILE)
+    !== UPLOAD_ERR_OK
+) {
+    json_response(400, [
+        'error' => 'Upload fehlgeschlagen.',
+    ]);
+}
+
+$fileSize = (int)($file['size'] ?? 0);
+
+if ($fileSize <= 0 || $fileSize > 10 * 1024 * 1024) {
+    json_response(400, [
+        'error' => 'Bild darf maximal 10 MB gross sein.',
+    ]);
 }
 
 $tmpPath = (string)$file['tmp_name'];
-$originalName = (string)$file['name'];
-$ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-$allowed = ['jpg', 'jpeg', 'png', 'webp'];
-if (!in_array($ext, $allowed, true)) {
-    json_response(400, ['error' => 'Nur JPG, PNG und WEBP erlaubt.']);
+
+if (
+    $tmpPath === ''
+    || !is_uploaded_file($tmpPath)
+) {
+    json_response(400, [
+        'error' => 'Ungueltige Upload-Datei.',
+    ]);
 }
+
+$finfo = new finfo(FILEINFO_MIME_TYPE);
+
+$mimeType = $finfo->file($tmpPath);
+
+$mimeMap = [
+    'image/jpeg' => 'jpg',
+    'image/png' => 'png',
+    'image/webp' => 'webp',
+];
+
+if (
+    $mimeType === false
+    || !isset($mimeMap[$mimeType])
+) {
+    json_response(400, [
+        'error' => 'Nur JPG, PNG und WEBP erlaubt.',
+    ]);
+}
+
+/*
+ * Zusätzlich prüfen, ob PHP die Datei tatsächlich
+ * als Bild lesen kann.
+ */
+$imageInfo = @getimagesize($tmpPath);
+
+if ($imageInfo === false) {
+    json_response(400, [
+        'error' => 'Die hochgeladene Datei ist kein gueltiges Bild.',
+    ]);
+}
+
+$extension = $mimeMap[$mimeType];
 
 $rootDir = dirname(__DIR__);
-$targetDir = $rootDir . DIRECTORY_SEPARATOR . 'deck-images' . DIRECTORY_SEPARATOR . $deckId;
-if (!is_dir($targetDir)) {
-    mkdir($targetDir, 0775, true);
+
+$targetDir =
+    $rootDir
+    . DIRECTORY_SEPARATOR
+    . 'deck-images'
+    . DIRECTORY_SEPARATOR
+    . $deckId;
+
+if (
+    !is_dir($targetDir)
+    && !mkdir($targetDir, 0775, true)
+    && !is_dir($targetDir)
+) {
+    json_response(500, [
+        'error' => 'Upload-Verzeichnis konnte nicht erstellt werden.',
+    ]);
 }
 
-$baseName = pathinfo($originalName, PATHINFO_FILENAME);
-$baseName = preg_replace('/[^a-z0-9\-]/i', '-', $baseName);
-$baseName = trim($baseName, '-');
+$originalName = (string)(
+    $file['name'] ?? 'card-image'
+);
+
+$baseName = pathinfo(
+    $originalName,
+    PATHINFO_FILENAME
+);
+
+$baseName = preg_replace(
+    '/[^a-z0-9\-]/i',
+    '-',
+    $baseName
+);
+
+$baseName = trim(
+    (string)$baseName,
+    '-'
+);
+
 if ($baseName === '') {
     $baseName = 'card-image';
 }
 
-$filename = $baseName . '-' . time() . '.' . $ext;
-$targetPath = $targetDir . DIRECTORY_SEPARATOR . $filename;
+$filename =
+    $baseName
+    . '-'
+    . bin2hex(random_bytes(6))
+    . '.'
+    . $extension;
+
+$targetPath =
+    $targetDir
+    . DIRECTORY_SEPARATOR
+    . $filename;
 
 if (!move_uploaded_file($tmpPath, $targetPath)) {
-    json_response(500, ['error' => 'Datei konnte nicht gespeichert werden.']);
+    json_response(500, [
+        'error' => 'Datei konnte nicht gespeichert werden.',
+    ]);
 }
 
-$webPath = 'deck-images/' . $deckId . '/' . $filename;
-json_response(200, ['ok' => true, 'path' => $webPath]);
+@chmod($targetPath, 0664);
+
+$webPath =
+    'deck-images/'
+    . $deckId
+    . '/'
+    . $filename;
+
+json_response(200, [
+    'ok' => true,
+    'path' => $webPath,
+]);
