@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOPQ</title>
+    <link rel="stylesheet" href="styles.css?v=4">
+    <link rel="stylesheet" href="roguelite.css?v=1">
+</head>
+<body>
+    <div class="background-glow background-glow-left"></div>
+    <div class="background-glow background-glow-right"></div>
+
+    <main class="app-shell">
+        <section id="login-gate" class="login-gate">
+            <p class="eyebrow">Anmeldung</p>
+            <h1>TOPQ Login</h1>
+            <p class="login-copy">Bitte melde dich an oder registriere dich, um das Spiel zu nutzen.</p>
+            <form id="login-form" class="login-form">
+                <label>
+                    Benutzername
+                    <input id="login-username" type="text" autocomplete="username" placeholder="z. B. Itschi">
+                </label>
+                <label>
+                    Passwort
+                    <input id="login-password" type="password" autocomplete="current-password" placeholder="Passwort">
+                </label>
+                <button class="action-button" type="submit">Anmelden</button>
+            </form>
+            <p id="login-message" class="save-feedback"></p>
+
+            <div class="login-divider" aria-hidden="true">oder</div>
+
+            <form id="register-form" class="login-form register-form">
+                <label>
+                    Neuer Benutzername
+                    <input id="register-username" type="text" autocomplete="username" placeholder="z. B. Spieler2">
+                </label>
+                <label>
+                    Neues Passwort
+                    <input id="register-password" type="password" autocomplete="new-password" placeholder="Mindestens 4 Zeichen">
+                </label>
+                <label>
+                    Passwort wiederholen
+                    <input id="register-password-repeat" type="password" autocomplete="new-password" placeholder="Passwort wiederholen">
+                </label>
+                <button class="ghost-button" type="submit">Registrieren</button>
+            </form>
+            <p id="register-message" class="save-feedback"></p>
+        </section>
+
+        <div id="app-content" class="is-hidden">
+        <section class="hero-panel">
+            <div class="hero-banner" role="img" aria-label="TOPQ Headerbild"></div>
+
+            <div class="hero-legacy is-hidden">
+            <p class="eyebrow">TOPQ mit Deck-Auswahl</p>
+            <div class="hero-row">
+                <div>
+                    <h1>TOPQ</h1>
+                    <p id="deck-title-line" class="deck-title-line">Waehle zuerst ein Deck fuer die Partie.</p>
+                    <p id="hero-copy" class="hero-copy">
+                        Suche dir ein 32-Karten-Deck aus und spiele danach gegen die CPU oder lokal zu zweit.
+                    </p>
+                    <div class="mode-switch" role="group" aria-label="Spielmodus">
+                        <button class="ghost-button" type="button">Gegen CPU</button>
+                        <button class="ghost-button" type="button">2 Spieler online</button>
+                    </div>
+                </div>
+                <div class="hero-actions">
+                    <button id="save-game-button" class="ghost-button" type="button" disabled>Spielstand speichern</button>
+                    <button id="change-deck-button" class="ghost-button" type="button">Deck waehlen</button>
+                    <button id="sound-toggle-button" class="ghost-button" type="button" aria-pressed="false">Sound an</button>
+                    <button id="new-game-button" class="action-button" type="button" disabled>Neues Spiel</button>
+                </div>
+            </div>
+
+            <div class="scoreboard">
+                <article class="score-card">
+                    <span id="player-score-label" class="score-label">Du</span>
+                    <strong id="player-count" class="score-value">0</strong>
+                    <span class="score-subtitle">Karten</span>
+                </article>
+                <article class="score-card score-card-accent">
+                    <span class="score-label">Am Zug</span>
+                    <strong id="turn-indicator" class="score-value">-</strong>
+                    <span class="score-subtitle">naechste Wahl</span>
+                </article>
+                <article class="score-card">
+                    <span id="cpu-score-label" class="score-label">CPU</span>
+                    <strong id="cpu-count" class="score-value">0</strong>
+                    <span class="score-subtitle">Karten</span>
+                </article>
+            </div>
+
+            <section class="status-panel">
+                <div>
+                    <p class="status-label">Rundenstatus</p>
+                    <p id="status-text" class="status-text">Waehle ein Deck, um zu starten.</p>
+                </div>
+                <div>
+                    <p class="status-label">Letzte Aktion</p>
+                    <p id="result-text" class="result-text">Noch keine Runde gespielt.</p>
+                </div>
+            </section>
+            <p id="save-feedback" class="save-feedback"></p>
+            </div>
+        </section>
+
+        <section id="start-panel" class="start-panel">
+            <div class="start-panel-header">
+                <div>
+                    <p class="eyebrow">Deck-Auswahl</p>
+                    <h2>Welches Deck willst du spielen?</h2>
+                    <p id="start-panel-copy" class="start-copy">Verfuegbar sind Standard-Decks und deine serverseitig hinterlegten Zusatzdecks.</p>
+                </div>
+                <div class="start-panel-controls">
+                    <div class="start-account-actions">
+                        <span id="user-pill" class="user-pill"></span>
+                        <a id="admin-link" class="ghost-button ghost-link is-hidden" href="admin.html">Adminbereich</a>
+                        <button id="logout-button" class="ghost-button" type="button">Abmelden</button>
+                    </div>
+                    <div class="mode-switch" role="group" aria-label="Spielmodus">
+                        <button id="mode-cpu-button" class="ghost-button" type="button">Gegen CPU</button>
+                        <button id="mode-online-button" class="ghost-button" type="button">2 Spieler online</button>
+                    </div>
+                    <span id="deck-count-pill" class="deck-count-pill">0 Decks</span>
+                </div>
+            </div>
+
+            <section id="player-stats-panel" class="player-stats-panel is-hidden" aria-live="polite">
+                <div class="player-stats-headline">Deine Statistik</div>
+                <p id="player-stats-global" class="player-stats-global">Gesamt: 0 gewonnen / 0 verloren</p>
+                <ul id="player-stats-opponents" class="player-stats-opponents"></ul>
+            </section>
+
+            <section id="online-panel" class="online-panel is-hidden">
+                <div class="online-panel-header">
+                    <div>
+                        <p class="eyebrow">Online-Matchmaking</p>
+                        <h3>Gegner herausfordern</h3>
+                        <p class="start-copy">Wähle einen Online-Spieler aus der Liste und fordere ihn direkt heraus.</p>
+                    </div>
+                </div>
+                <div id="online-challenge-notification" class="online-challenge-notification is-hidden"></div>
+
+                <div class="online-grid">
+                    <article class="online-card">
+                        <h4>Online-Spieler</h4>
+                        <p>Klicke auf „Herausfordern", um ein Match zu starten.</p>
+                        <ul id="online-users-list" class="online-users-list"></ul>
+                    </article>
+
+                    <article class="online-card">
+                        <h4>Aktuelles Match</h4>
+                        <p id="online-lobby-text">Noch kein Match aktiv.</p>
+                        <p id="online-feedback" class="online-feedback"></p>
+                        <div class="online-lobby-actions">
+                            <button id="online-ready-button" class="ghost-button" type="button">Bereit</button>
+                            <button id="online-leave-lobby-button" class="ghost-button" type="button">Match verlassen</button>
+                        </div>
+                        <button id="online-host-recovery-button" class="ghost-button" type="button">Host-Recovery laden</button>
+                        <button id="online-start-lobby-button" class="action-button" type="button">Match starten</button>
+                    </article>
+                </div>
+            </section>
+
+            <section id="deck-ranking-panel" class="deck-ranking-panel is-hidden" aria-live="polite">
+                <div class="deck-ranking-header">
+                    <h4>Deck-Ranking</h4>
+                    <label class="deck-ranking-window-label">
+                        Zeitraum
+                        <select id="deck-ranking-window" class="deck-ranking-window-select">
+                            <option value="today">Heute</option>
+                            <option value="week">Letzte 7 Tage</option>
+                            <option value="all" selected>Gesamt</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="deck-ranking-grid">
+                    <article class="deck-ranking-card">
+                        <h4>Top beliebt</h4>
+                        <ol id="deck-ranking-top-liked" class="deck-ranking-list"></ol>
+                    </article>
+                    <article class="deck-ranking-card">
+                        <h4>Meist gespielt</h4>
+                        <ol id="deck-ranking-most-played" class="deck-ranking-list"></ol>
+                    </article>
+                </div>
+            </section>
+
+            <div id="deck-list" class="deck-list"></div>
+
+            <section class="saved-games-panel">
+                <div class="saved-games-header">
+                    <div>
+                        <p class="eyebrow">Spielstaende</p>
+                        <h3>Fortsetzen</h3>
+                    </div>
+                    <span id="save-count-pill" class="deck-count-pill">0 Saves</span>
+                </div>
+                <div id="saved-games-list" class="saved-games-list"></div>
+            </section>
+        </section>
+
+        <section id="game-area" class="game-area is-hidden">
+            <div class="game-layout">
+                <aside class="game-sidebar">
+                    <div class="game-sidebar-header">
+                        <p id="game-deck-title" class="game-deck-title">-</p>
+                        <p id="game-deck-description" class="game-deck-description">-</p>
+                    </div>
+
+                    <div class="game-account-block">
+                        <span id="game-user-pill" class="user-pill"></span>
+                    </div>
+
+                    <div class="game-actions">
+                        <button id="game-save-button" class="ghost-button" type="button" disabled>Spielstand speichern</button>
+                        <button id="game-sound-toggle-button" class="ghost-button" type="button" aria-pressed="false">Sound an</button>
+                        <button id="game-main-menu-button" class="ghost-button" type="button">Hauptmen&#252;</button>
+                    </div>
+
+                    <div class="game-scoreboard">
+                        <article class="score-card">
+                            <span id="game-player-label" class="score-label">Du</span>
+                            <strong id="game-player-count" class="score-value">0</strong>
+                            <span class="score-subtitle">Karten</span>
+                        </article>
+                        <article class="score-card score-card-accent">
+                            <span class="score-label">Am Zug</span>
+                            <strong id="game-turn-indicator" class="score-value">-</strong>
+                            <span class="score-subtitle">naechste</span>
+                        </article>
+                        <article class="score-card">
+                            <span id="game-cpu-label" class="score-label">CPU</span>
+                            <strong id="game-cpu-count" class="score-value">0</strong>
+                            <span class="score-subtitle">Karten</span>
+                        </article>
+                    </div>
+
+                    <section id="roguelite-joker-panel" class="game-roguelite-panel is-hidden" aria-live="polite">
+                        <h4>Joker (Roguelite)</h4>
+                        <div id="roguelite-joker-list" class="game-roguelite-joker-list"></div>
+                    </section>
+
+                </aside>
+
+                <section class="table-layout">
+                    <article id="player-card" class="play-card player-card">
+                        <div class="card-topline">
+                            <p id="player-owner-label" class="card-owner">Du</p>
+                            <p id="player-archetype" class="card-archetype">-</p>
+                        </div>
+                        <div class="card-visual player-visual">
+                            <img id="player-image" class="card-image" alt="Illustration deiner Karte">
+                            <div class="visual-overlay">
+                                <span id="player-visual-badge" class="visual-badge">-</span>
+                            </div>
+                        </div>
+                        <h2 id="player-name" class="car-name">Warte auf Start</h2>
+                        <ul id="player-stats" class="stats-list"></ul>
+                    </article>
+
+                    <div class="versus-column">
+                        <div class="round-pill round-pill-center" aria-live="polite">
+                            <span>Runde</span>
+                            <strong id="round-counter">-</strong>
+                        </div>
+                        <div id="rl-next-shop-info" class="rl-next-shop-info is-hidden" aria-live="polite"></div>
+                        <div id="category-pill" class="category-pill is-hidden" aria-hidden="true">Noch keine Kategorie gewaehlt</div>
+                        <div id="versus-mark" class="versus-mark">VS</div>
+                    </div>
+
+                    <article id="cpu-card" class="play-card cpu-card">
+                        <div class="card-topline">
+                            <p id="cpu-owner-label" class="card-owner">CPU</p>
+                            <p id="cpu-archetype" class="card-archetype">-</p>
+                        </div>
+                        <div class="card-visual cpu-visual">
+                            <img id="cpu-image" class="card-image" alt="Illustration der CPU-Karte">
+                            <div class="visual-overlay">
+                                <span id="cpu-visual-badge" class="visual-badge">-</span>
+                            </div>
+                            <div class="card-back-overlay" aria-hidden="true">
+                                <div class="card-back-inner">
+                                    <div class="card-back-grid"></div>
+                                    <div class="card-back-label">Verdeckt</div>
+                                </div>
+                            </div>
+                        </div>
+                        <h2 id="cpu-name" class="car-name">Warte auf Start</h2>
+                        <ul id="cpu-stats" class="stats-list"></ul>
+                    </article>
+                </section>
+
+                <aside class="log-panel side-log-panel">
+                    <div class="log-header">
+                        <h3>Spielverlauf</h3>
+                        <p>Die neuesten Ereignisse stehen oben.</p>
+                    </div>
+                    <ol id="history-list" class="history-list"></ol>
+                </aside>
+            </div>
+
+            <div id="game-over-overlay" class="game-over-overlay is-hidden" aria-live="assertive">
+                <div id="game-over-banner" class="game-over-banner">
+                    <span id="game-over-text" class="game-over-text"></span>
+                    <span class="game-over-subtext">Weiter zum Hauptmen&#252;&hellip;</span>
+                    <div id="game-over-vote-controls" class="game-over-vote-controls is-hidden">
+                        <span>Wie war das Deck?</span>
+                        <div class="game-over-vote-actions">
+                            <button id="game-over-vote-up" class="secondary-button" type="button">&#128077; Daumen hoch</button>
+                            <button id="game-over-vote-down" class="ghost-button" type="button">&#128078; Daumen runter</button>
+                            <button id="game-over-vote-skip" class="ghost-button" type="button">&#10132; &Uuml;berspringen</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        </div>
+    </main>
+
+    <script src="admin-config.js"></script>
+    <script src="decks-data.js"></script>
+    <script src="script.js?v=11"></script>
+    <script src="roguelite.js?v=1"></script>
+
+    <!-- ── Roguelite HUD ──────────────────────────────────────────────── -->
+    <div id="rl-hud" class="is-hidden" aria-live="polite">
+        <div class="rl-hud-item">
+            <span class="rl-hud-label">Modus</span>
+            <span id="rl-hud-diff" class="rl-hud-value">Normal</span>
+        </div>
+        <div class="rl-hud-item">
+            <span class="rl-hud-label">💰</span>
+            <span id="rl-hud-coins" class="rl-hud-value">0</span>
+        </div>
+        <div class="rl-hud-item">
+            <span class="rl-hud-label">⛳</span>
+            <span id="rl-hud-checkpoints" class="rl-hud-value">0/3</span>
+        </div>
+        <div class="rl-hud-item" id="rl-hud-jokers" title="Aktive Joker"></div>
+    </div>
+
+    <!-- ── Modus-Wahl (Normal vs. Roguelite) ─────────────────────────── -->
+    <div id="rl-mode-choice-overlay" class="rl-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="rl-mode-title">
+        <div class="rl-panel">
+            <span class="rl-mode-badge">Neues Spiel</span>
+            <h2 id="rl-mode-title">Spielmodus wählen</h2>
+            <p>Spiele das klassische Match oder starte einen Roguelite-Lauf mit Upgrades, Jokern und Checkpoints.</p>
+            <div class="rl-panel-buttons">
+                <button id="rl-choose-normal" type="button">🎮 Normal spielen</button>
+                <button id="rl-choose-roguelite" type="button">🃏 Roguelite-Lauf starten</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Schwierigkeitsgrad ────────────────────────────────────────── -->
+    <div id="rl-difficulty-overlay" class="rl-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="rl-diff-title">
+        <div class="rl-panel">
+            <h2 id="rl-diff-title">Schwierigkeitsgrad</h2>
+            <p>Beeinflusst Checkpoint-Ziele und wie clever die CPU deine Upgrades nutzt.</p>
+            <div class="rl-diff-grid">
+                <button id="rl-diff-easy" class="rl-diff-btn" type="button">
+                    <span class="rl-diff-icon">🌱</span>
+                    <strong>Leicht</strong>
+                    <span class="rl-diff-desc">CPU ignoriert Upgrades</span>
+                </button>
+                <button id="rl-diff-normal" class="rl-diff-btn" type="button">
+                    <span class="rl-diff-icon">⚡</span>
+                    <strong>Normal</strong>
+                    <span class="rl-diff-desc">CPU bevorzugt eigene Upgrades</span>
+                </button>
+                <button id="rl-diff-hard" class="rl-diff-btn" type="button">
+                    <span class="rl-diff-icon">💀</span>
+                    <strong>Hart</strong>
+                    <span class="rl-diff-desc">CPU kennt alle Upgrades</span>
+                </button>
+            </div>
+            <button id="rl-diff-back" type="button" class="ghost-button" style="margin-top:8px">← Zurück</button>
+        </div>
+    </div>
+
+    <!-- ── Checkpoint bestanden ──────────────────────────────────────── -->
+    <div id="rl-checkpoint-overlay" class="rl-overlay is-hidden" role="dialog" aria-modal="true">
+        <div class="rl-panel">
+            <h2>✅ Checkpoint bestanden!</h2>
+            <p id="rl-checkpoint-text"></p>
+            <div class="rl-panel-buttons">
+                <button id="rl-checkpoint-continue" type="button" class="action-button">Weiter zum Shop</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Checkpoint nicht bestanden ───────────────────────────────── -->
+    <div id="rl-checkpoint-failed-overlay" class="rl-overlay is-hidden" role="dialog" aria-modal="true">
+        <div class="rl-panel">
+            <h2>❌ Run beendet</h2>
+            <p id="rl-checkpoint-failed-text"></p>
+            <div class="rl-panel-buttons">
+                <button id="rl-checkpoint-failed-ok" type="button" class="action-button">Zur Startseite</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Run gewonnen ──────────────────────────────────────────────── -->
+    <div id="rl-run-won-overlay" class="rl-overlay is-hidden" role="dialog" aria-modal="true">
+        <div class="rl-panel">
+            <h2>🏆 Run abgeschlossen!</h2>
+            <p>Du hast alle 32 Runden überstanden und den Roguelite-Lauf gewonnen!</p>
+            <div class="rl-panel-buttons">
+                <button id="rl-run-won-ok" type="button" class="action-button">Zurück zur Startseite</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Shop ──────────────────────────────────────────────────────── -->
+    <div id="rl-shop-overlay" class="rl-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="rl-shop-title">
+        <div class="rl-panel">
+            <h2 id="rl-shop-title">🛒 Shop</h2>
+            <p id="rl-shop-coins">Verfügbare Münzen: 0</p>
+            <p style="font-size:0.82rem;color:#94a3b8">Kauf Upgrades für deine Karten oder neue Joker.</p>
+            <div id="rl-shop-offers"></div>
+
+            <div style="margin-top:10px">
+                <strong style="font-size:0.85rem">Joker-Slots</strong>
+                <div id="rl-joker-slots"></div>
+            </div>
+
+            <div style="margin-top:10px">
+                <strong style="font-size:0.85rem">Aktive Upgrades</strong>
+                <div id="rl-upgrade-list"></div>
+            </div>
+
+            <div class="rl-panel-buttons" style="margin-top:14px">
+                <button id="rl-shop-save" type="button" class="ghost-button">💾 Run speichern</button>
+                <div id="rl-shop-save-msg"></div>
+                <button id="rl-shop-close" type="button" class="action-button">Weiter spielen →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Karten-Auswahl für Upgrade ───────────────────────────────── -->
+    <div id="rl-card-picker-overlay" class="rl-overlay is-hidden" role="dialog" aria-modal="true">
+        <div class="rl-panel">
+            <h2 id="rl-card-picker-title">Karte wählen</h2>
+            <div class="rl-card-picker-toolbar">
+                <label for="rl-card-picker-sort">Sortieren:</label>
+                <select id="rl-card-picker-sort" class="rl-card-picker-sort-select">
+                    <option value="name">Name (A-Z)</option>
+                    <option value="upgrade">Upgrade zuerst</option>
+                    <option value="power">Staerkster Wert zuerst</option>
+                </select>
+            </div>
+            <div id="rl-card-picker-list"></div>
+            <button id="rl-card-picker-cancel" type="button" class="ghost-button" style="margin-top:10px">Abbrechen</button>
+        </div>
+    </div>
+
+    <!-- ── Joker-Tausch-Auswahl ──────────────────────────────────────── -->
+    <div id="rl-joker-swap-overlay" class="rl-overlay is-hidden" role="dialog" aria-modal="true">
+        <div class="rl-panel">
+            <h2>Welchen Joker ersetzen?</h2>
+            <p>Alle 3 Slots sind belegt. Wähle, welcher Joker ersetzt werden soll.</p>
+            <div id="rl-joker-swap-list"></div>
+            <button id="rl-joker-swap-cancel" type="button" class="ghost-button" style="margin-top:10px">Abbrechen</button>
+        </div>
+    </div>
+    <style>
+        /* Roguelite Upgrade Badge - compact, placed under the stats list */
+        .rl-upgrade-badge {
+            position: static;
+            display: block;
+            width: 100%;
+            margin-top: 0.35rem;
+            padding: 0.35rem 0.5rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            line-height: 1.15;
+            text-align: center;
+            background-color: rgba(0, 0, 0, 0.45);
+            color: white;
+            box-shadow: none;
+            z-index: 2;
+        }
+
+        .rl-upgrade-badge-boost {
+            color: #3b82f6;
+            border: 2px solid #3b82f6;
+        }
+
+        .rl-upgrade-badge-magnet {
+            color: #06b6d4;
+            border: 2px solid #06b6d4;
+        }
+
+        .rl-upgrade-badge-shield {
+            color: #d97706;
+            border: 2px solid #d97706;
+        }
+
+        .rl-upgrade-badge-shield-empty {
+            color: #6b7280;
+            border: 2px solid #6b7280;
+        }
+    </style>
+</body>
+</html>

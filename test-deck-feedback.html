@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TopQ Deck Feedback Tests</title>
+    <style>
+        body { font-family: Segoe UI, Arial, sans-serif; padding: 1rem; max-width: 900px; margin: 0 auto; }
+        button { padding: 0.5rem 0.8rem; border-radius: 8px; border: 1px solid #bbb; background: #f6f6f6; cursor: pointer; }
+        pre { background: #111; color: #e7ffe7; padding: 0.8rem; border-radius: 10px; min-height: 220px; overflow: auto; }
+        .ok { color: #1f7a1f; }
+        .fail { color: #b00020; }
+    </style>
+</head>
+<body>
+    <h1>Deck Feedback Smoke Tests</h1>
+    <p>Testet kritische Flows: Start/Finish-Zaehler, Vote-Deduplikation pro Match, Zeitfenster-Endpunkte.</p>
+    <button id="run-tests">Tests ausfuehren</button>
+    <pre id="log"></pre>
+
+    <script>
+        const logEl = document.getElementById("log");
+        const api = "api/game-data.php";
+
+        function log(line) {
+            logEl.textContent += line + "\n";
+        }
+
+        function assertTrue(condition, message) {
+            if (!condition) {
+                throw new Error(message);
+            }
+        }
+
+        async function post(payload) {
+            const response = await fetch(api, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Accept": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            let data = null;
+            try { data = await response.json(); } catch {}
+            return { response, data };
+        }
+
+        async function get(query) {
+            const response = await fetch(`${api}?${query}`, { headers: { "Accept": "application/json" } });
+            let data = null;
+            try { data = await response.json(); } catch {}
+            return { response, data };
+        }
+
+        document.getElementById("run-tests").addEventListener("click", async () => {
+            logEl.textContent = "";
+            const runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+            const deckId = `test-deck-${runId}`;
+            const userA = `test-user-a-${runId}`;
+            const userB = `test-user-b-${runId}`;
+            const matchId = `match-${runId}`;
+
+            try {
+                log("[1] started/completed event schreiben ...");
+                let r = await post({
+                    action: "deck-feedback",
+                    user: userA,
+                    deckId,
+                    startedDelta: 1,
+                    completedDelta: 1,
+                    source: "test"
+                });
+                assertTrue(r.response.ok && r.data && r.data.ok === true, "Start/Finish-Feedback fehlgeschlagen");
+                log("    ok");
+
+                log("[2] Vote pro Match nur einmal akzeptieren ...");
+                r = await post({
+                    action: "deck-feedback",
+                    user: userA,
+                    deckId,
+                    vote: 1,
+                    matchId,
+                    source: "test-vote"
+                });
+                assertTrue(r.response.ok && r.data && r.data.ok === true && r.data.voteAccepted === true, "Erster Vote nicht akzeptiert");
+
+                r = await post({
+                    action: "deck-feedback",
+                    user: userA,
+                    deckId,
+                    vote: 1,
+                    matchId,
+                    source: "test-vote-dup"
+                });
+                assertTrue(r.response.ok && r.data && r.data.ok === true && r.data.voteAccepted === false, "Doppelter Vote haette blockiert sein muessen");
+                log("    ok");
+
+                log("[3] Vote von anderem User fuer gleiches Match erlaubt ...");
+                r = await post({
+                    action: "deck-feedback",
+                    user: userB,
+                    deckId,
+                    vote: -1,
+                    matchId,
+                    source: "test-vote-other-user"
+                });
+                assertTrue(r.response.ok && r.data && r.data.ok === true && r.data.voteAccepted === true, "Vote von anderem User sollte erlaubt sein");
+                log("    ok");
+
+                log("[4] deck-stats Endpunkte (all/week/today) abrufen ...");
+                const all = await get("type=deck-stats&window=all&limit=20");
+                const week = await get("type=deck-stats&window=week&limit=20");
+                const today = await get("type=deck-stats&window=today&limit=20");
+                assertTrue(all.response.ok && Array.isArray(all.data?.deckStats), "deck-stats all fehlgeschlagen");
+                assertTrue(week.response.ok && Array.isArray(week.data?.deckStats), "deck-stats week fehlgeschlagen");
+                assertTrue(today.response.ok && Array.isArray(today.data?.deckStats), "deck-stats today fehlgeschlagen");
+                log("    ok");
+
+                const row = (all.data.deckStats || []).find((x) => x.deckId === deckId);
+                assertTrue(Boolean(row), "Testdeck nicht in deck-stats gefunden");
+                log(`[5] Aggregat fuer ${deckId}: started=${row.started}, completed=${row.completed}, abandoned=${row.abandoned}, up=${row.up}, down=${row.down}`);
+
+                log("\nAlle Smoke-Tests erfolgreich.");
+            } catch (error) {
+                log(`\nFEHLER: ${error.message || error}`);
+            }
+        });
+    </script>
+</body>
+</html>

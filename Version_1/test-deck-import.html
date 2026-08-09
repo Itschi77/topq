@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Deck Import Test</title>
+    <style>
+        body { font-family: monospace; padding: 20px; background: #1a1a1a; color: #fff; }
+        pre { background: #2a2a2a; padding: 10px; overflow-x: auto; }
+        .good { color: #0f0; }
+        .bad { color: #f00; }
+    </style>
+</head>
+<body>
+    <h1>Deck Import Test</h1>
+    <div id="output"></div>
+    <script>
+        const CUSTOM_DECKS_KEY = "topq-custom-decks";
+        const output = document.getElementById("output");
+        
+        function log(msg, isGood = true) {
+            const p = document.createElement("p");
+            p.className = isGood ? "good" : "bad";
+            p.textContent = msg;
+            output.appendChild(p);
+        }
+        
+        function test() {
+            const rawValue = window.localStorage.getItem(CUSTOM_DECKS_KEY);
+            
+            if (!rawValue) {
+                log("❌ Kein Deck in localStorage gefunden!", false);
+                return;
+            }
+            
+            log("✓ localStorage gefunden");
+            
+            try {
+                const decks = JSON.parse(rawValue);
+                log(`✓ ${decks.length || 1} Deck(s) geparst`);
+                
+                const firstDeck = Array.isArray(decks) ? decks[0] : decks;
+                log(`✓ Deck ID: ${firstDeck.id}`);
+                log(`✓ Deck Title: ${firstDeck.title}`);
+                log(`✓ Karten: ${firstDeck.cards.length}`);
+                
+                const cardsWithImages = firstDeck.cards.filter(c => c.image).length;
+                log(`✓ Karten mit Bilder: ${cardsWithImages}/${firstDeck.cards.length}`);
+                
+                // Zeige erste Karte
+                const first = firstDeck.cards[0];
+                log(`\n🎴 Erste Karte: ${first.name}`);
+                log(`   Image: ${first.image}`);
+                
+                // Überprüfe ob Bilder absolut sind
+                const relativePaths = firstDeck.cards.filter(c => c.image && c.image.startsWith("deck-images"));
+                if (relativePaths.length > 0) {
+                    log(`⚠ ${relativePaths.length} Karten haben relative Pfade (werden vom script.js konvertiert)`, true);
+                }
+                
+            } catch (e) {
+                log(`❌ Parse Error: ${e.message}`, false);
+            }
+        }
+        
+        // Autom. ausführen und auch per Button
+        window.addEventListener("load", () => {
+            test();
+            // Auto-refresh alle 2 Sekunden
+            setInterval(test, 2000);
+        });
+    </script>
+</body>
+</html>

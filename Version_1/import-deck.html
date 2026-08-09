@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Auto-Import Deck</title>
+    <style>
+        body { font-family: sans-serif; padding: 40px; background: #1a1a1a; color: #fff; text-align: center; }
+        .status { font-size: 18px; padding: 20px; background: #2a2a2a; border-radius: 8px; margin: 20px 0; }
+        .good { color: #0f0; }
+        .bad { color: #f00; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; margin: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Deck Import</h1>
+    <div id="status" class="status">Lade Deck...</div>
+    
+    <script>
+        const CUSTOM_DECKS_KEY = "topq-custom-decks";
+        
+        async function importDeck() {
+            const status = document.getElementById("status");
+            
+            try {
+                // Lade die JSON-Datei
+                const response = await fetch("./modern-performance-cars.json");
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                
+                const deck = await response.json();
+
+                // Erzwinge fuer Preis-Kategorie immer: niedriger gewinnt
+                if (Array.isArray(deck.categories)) {
+                    deck.categories = deck.categories.map((category) => {
+                        if (category && category.key === "price") {
+                            return {
+                                ...category,
+                                higherWins: false,
+                                unit: category.unit || "EUR",
+                                hint: "Niedriger gewinnt"
+                            };
+                        }
+                        return category;
+                    });
+                }
+
+                status.textContent = `✓ JSON geladen: ${deck.title}`;
+                status.className = "status good";
+                
+                // Speichere ins localStorage
+                const existing = window.localStorage.getItem(CUSTOM_DECKS_KEY);
+                const decks = existing ? JSON.parse(existing) : [];
+                
+                // Entferne alte Version des gleichen Decks
+                const filtered = decks.filter(d => d.id !== deck.id);
+                filtered.unshift(deck);
+                
+                window.localStorage.setItem(CUSTOM_DECKS_KEY, JSON.stringify(filtered));
+                
+                setTimeout(() => {
+                    status.innerHTML = `
+                        <div class="good">✅ Deck erfolgreich importiert!</div>
+                        <div style="margin-top: 20px;">
+                            <p><strong>${deck.title}</strong></p>
+                            <p>${deck.cards.length} Karten mit ${deck.cards.filter(c => c.image).length} Bildern</p>
+                        </div>
+                        <button onclick="window.location.href='index.html'">Zum Spiel →</button>
+                    `;
+                }, 500);
+                
+            } catch (error) {
+                status.textContent = `❌ Fehler: ${error.message}`;
+                status.className = "status bad";
+                console.error(error);
+            }
+        }
+        
+        window.addEventListener("load", importDeck);
+    </script>
+</body>
+</html>
