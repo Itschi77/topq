@@ -1,8 +1,0 @@
-# Disable directory listing
-Options -Indexes
-
-# Block direct browser access to database config
-<Files "db-config.php">
-    Order allow,deny
-    Deny from all
-</Files>

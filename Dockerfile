@@ -11,15 +11,7 @@ WORKDIR /var/www/html
 
 COPY . /var/www/html
 
-RUN rm -rf \
-      /var/www/html/Version_1 \
-      /var/www/html/stats \
-      /var/www/html/server.js \
-      /var/www/html/deck-store.js \
-      /var/www/html/package.json \
-      /var/www/html/package-lock.json \
-      /var/www/html/data/topq.sqlite \
-    && mkdir -p /var/www/html/deck-images \
+RUN mkdir -p /var/www/html/deck-images \
     && chown -R www-data:www-data /var/www/html/deck-images
 
 COPY docker/apache-vhost.conf /etc/apache2/sites-available/000-default.conf

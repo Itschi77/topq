@@ -1,1 +1,0 @@
-window.TOP_TRUMP_BUILTIN_DECKS = [];
