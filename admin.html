@@ -5,13 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TOPQ Deck Admin</title>
     <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="admin-theme.css?v=1">
 </head>
 <body>
     <main class="admin-shell">
         <section class="admin-panel">
             <p class="eyebrow">Deck-Verwaltung</p>
             <h1>Custom TOPQ Decks</h1>
-            
+
             <section id="login-panel" class="section-card">
                 <h2>Zugang</h2>
                 <p>Melde dich mit einem Datenbank-Benutzer mit Rolle <strong>admin</strong> an.</p>
@@ -61,13 +62,50 @@
                             <h2>Deck-Editor</h2>
                             <p>Arbeite wie in einer Tabelle: Namen, Bild und Werte direkt in die Zeilen eintragen.</p>
                         </div>
-                        <div class="inline-actions">
-                            <button id="save-button" type="button">Deck speichern</button>
-                            <button id="export-deck-button" type="button" class="secondary-button">Aktuelles Deck exportieren</button>
-                            <button id="export-all-button" type="button" class="secondary-button">Alle Custom Decks exportieren</button>
-                            <button id="import-button" type="button" class="secondary-button">Deck importieren</button>
-                            <input id="import-file-input" type="file" accept="application/json,.json" class="visually-hidden">
-                        </div>
+<div class="inline-actions">
+    <button id="save-button" type="button">
+        Deck speichern
+    </button>
+
+    <details class="editor-action-menu">
+        <summary class="secondary-button admin-action-trigger">
+            Aktionen
+        </summary>
+
+        <div class="editor-action-menu-panel">
+            <button
+                id="export-deck-button"
+                type="button"
+                class="admin-menu-action"
+            >
+                Aktuelles Deck exportieren
+            </button>
+
+            <button
+                id="export-all-button"
+                type="button"
+                class="admin-menu-action"
+            >
+                Alle Custom Decks exportieren
+            </button>
+
+            <button
+                id="import-button"
+                type="button"
+                class="admin-menu-action"
+            >
+                Deck importieren
+            </button>
+        </div>
+    </details>
+
+    <input
+        id="import-file-input"
+        type="file"
+        accept="application/json,.json"
+        class="visually-hidden"
+    >
+</div>
                     </div>
                     <p id="save-message" class="message"></p>
 
@@ -100,12 +138,16 @@
                         </div>
                     </section>
 
-                    <section class="subsection-card">
-                        <div class="subsection-header">
-                            <div>
-                                <h3>Kategorien</h3>
-                                <p>Diese Kategorien bestimmen die Spalten in der Karten-Tabelle.</p>
-                            </div>
+<details class="subsection-card admin-collapsible">
+    <summary class="admin-collapsible-summary">
+        <div>
+            <h3>Kategorien</h3>
+            <p>Spalten und Vergleichsregeln des Decks bearbeiten</p>
+        </div>
+        <span class="admin-summary-hint">Bearbeiten</span>
+    </summary>
+
+    <div class="admin-collapsible-content">
                             <button id="add-category-button" type="button" class="secondary-button">Kategorie hinzufuegen</button>
                         </div>
                         <div class="table-wrap">
@@ -123,26 +165,70 @@
                                 <tbody id="category-table-body"></tbody>
                             </table>
                         </div>
-                    </section>
+    </div>
+</details>
+<details class="subsection-card admin-collapsible">
+    <summary class="admin-collapsible-summary">
+        <div>
+            <h3>Editor-Tools</h3>
+            <p>Filter, Batch-Aktionen, Versionsverlauf und Papierkorb</p>
+        </div>
 
-                    <section class="subsection-card">
-                        <div class="subsection-header">
-                            <div>
-                                <h3>Editor-Tools</h3>
-                                <p>Filter, Batch-Aktionen, Versionsverlauf und Papierkorb fuer Decks.</p>
-                            </div>
-                        </div>
-                        <div class="inline-actions">
-                            <input id="card-filter-input" type="text" placeholder="Karten nach Name filtern...">
-                            <input id="batch-image-prefix-input" type="text" placeholder="Bild-Prefix, z. B. deck-images/speed-boat/">
-                            <button id="apply-image-prefix-btn" type="button" class="secondary-button">Prefix auf leere Bildfelder anwenden</button>
-                            <button id="load-versions-btn" type="button" class="secondary-button">Versionen laden</button>
-                            <button id="load-deck-trash-btn" type="button" class="secondary-button">Deck-Papierkorb</button>
-                        </div>
-                        <p id="version-message" class="message"></p>
-                        <div id="deck-versions-list" class="custom-deck-list"></div>
-                        <div id="deck-trash-list" class="custom-deck-list"></div>
-                    </section>
+        <span class="admin-summary-hint">Bearbeiten</span>
+    </summary>
+
+    <div class="admin-collapsible-content">
+        <div class="inline-actions">
+            <input
+                id="card-filter-input"
+                type="text"
+                placeholder="Karten nach Name filtern..."
+            >
+
+            <input
+                id="batch-image-prefix-input"
+                type="text"
+                placeholder="Bild-Prefix, z. B. deck-images/speed-boat/"
+            >
+
+            <button
+                id="apply-image-prefix-btn"
+                type="button"
+                class="secondary-button"
+            >
+                Prefix auf leere Bildfelder anwenden
+            </button>
+
+            <button
+                id="load-versions-btn"
+                type="button"
+                class="secondary-button"
+            >
+                Versionen laden
+            </button>
+
+            <button
+                id="load-deck-trash-btn"
+                type="button"
+                class="secondary-button"
+            >
+                Deck-Papierkorb
+            </button>
+        </div>
+
+        <p id="version-message" class="message"></p>
+
+        <div
+            id="deck-versions-list"
+            class="custom-deck-list"
+        ></div>
+
+        <div
+            id="deck-trash-list"
+            class="custom-deck-list"
+        ></div>
+    </div>
+</details>
 
                     <section class="subsection-card">
                         <div class="subsection-header">

@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TOPQ</title>
     <link rel="stylesheet" href="styles.css?v=4">
-    <link rel="stylesheet" href="roguelite.css?v=1">
+    <link rel="stylesheet" href="roguelite.css?v=2">
+    <link rel="stylesheet" href="topq-theme.css?v=7">
 </head>
 <body>
     <div class="background-glow background-glow-left"></div>
@@ -51,7 +52,13 @@
 
         <div id="app-content" class="is-hidden">
         <section class="hero-panel">
-            <div class="hero-banner" role="img" aria-label="TOPQ Headerbild"></div>
+<div class="hero-banner">
+    <img
+        src="assets/header/topq-header.jpg"
+        alt="TOPQ – Vergleichen. Spielen. Gewinnen."
+        class="hero-banner-image"
+    >
+</div>
 
             <div class="hero-legacy is-hidden">
             <p class="eyebrow">TOPQ mit Deck-Auswahl</p>
@@ -114,25 +121,71 @@
                     <h2>Welches Deck willst du spielen?</h2>
                     <p id="start-panel-copy" class="start-copy">Verfuegbar sind Standard-Decks und deine serverseitig hinterlegten Zusatzdecks.</p>
                 </div>
-                <div class="start-panel-controls">
-                    <div class="start-account-actions">
-                        <span id="user-pill" class="user-pill"></span>
-                        <a id="admin-link" class="ghost-button ghost-link is-hidden" href="admin.html">Adminbereich</a>
-                        <button id="logout-button" class="ghost-button" type="button">Abmelden</button>
-                    </div>
-                    <div class="mode-switch" role="group" aria-label="Spielmodus">
-                        <button id="mode-cpu-button" class="ghost-button" type="button">Gegen CPU</button>
-                        <button id="mode-online-button" class="ghost-button" type="button">2 Spieler online</button>
-                    </div>
-                    <span id="deck-count-pill" class="deck-count-pill">0 Decks</span>
-                </div>
+
+<div class="start-panel-controls main-toolbar">
+    <div class="mode-switch main-mode-switch" role="group" aria-label="Spielmodus">
+        <button id="mode-cpu-button" class="ghost-button" type="button">
+            Gegen CPU
+        </button>
+        <button id="mode-online-button" class="ghost-button" type="button">
+            2 Spieler online
+        </button>
+    </div>
+
+    <span id="deck-count-pill" class="deck-count-pill">0 Decks</span>
+
+    <details class="account-menu">
+        <summary class="account-menu-trigger">
+            <span id="user-pill" class="user-pill"></span>
+            <span class="account-menu-arrow" aria-hidden="true">⌄</span>
+        </summary>
+
+        <div class="account-menu-panel">
+            <div class="account-menu-heading">
+                <strong>TOPQ</strong>
+                <span>Konto &amp; Übersicht</span>
             </div>
 
-            <section id="player-stats-panel" class="player-stats-panel is-hidden" aria-live="polite">
-                <div class="player-stats-headline">Deine Statistik</div>
-                <p id="player-stats-global" class="player-stats-global">Gesamt: 0 gewonnen / 0 verloren</p>
-                <ul id="player-stats-opponents" class="player-stats-opponents"></ul>
-            </section>
+            <a
+                id="admin-link"
+                class="account-menu-item is-hidden"
+                href="admin.html"
+            >
+                Adminbereich
+            </a>
+
+            <button
+                id="menu-stats-button"
+                class="account-menu-item"
+                type="button"
+            >
+                Statistik &amp; Ranking
+            </button>
+
+            <button
+                id="menu-saves-button"
+                class="account-menu-item"
+                type="button"
+            >
+                Spielstände
+            </button>
+
+            <div class="account-menu-separator"></div>
+
+            <button
+                id="logout-button"
+                class="account-menu-item account-menu-logout"
+                type="button"
+            >
+                Abmelden
+            </button>
+        </div>
+    </details>
+</div>
+
+            </div>
+
+<div id="deck-list" class="deck-list"></div>
 
             <section id="online-panel" class="online-panel is-hidden">
                 <div class="online-panel-header">
@@ -142,6 +195,7 @@
                         <p class="start-copy">Wähle einen Online-Spieler aus der Liste und fordere ihn direkt heraus.</p>
                     </div>
                 </div>
+
                 <div id="online-challenge-notification" class="online-challenge-notification is-hidden"></div>
 
                 <div class="online-grid">
@@ -155,52 +209,99 @@
                         <h4>Aktuelles Match</h4>
                         <p id="online-lobby-text">Noch kein Match aktiv.</p>
                         <p id="online-feedback" class="online-feedback"></p>
+
                         <div class="online-lobby-actions">
                             <button id="online-ready-button" class="ghost-button" type="button">Bereit</button>
                             <button id="online-leave-lobby-button" class="ghost-button" type="button">Match verlassen</button>
                         </div>
+
                         <button id="online-host-recovery-button" class="ghost-button" type="button">Host-Recovery laden</button>
                         <button id="online-start-lobby-button" class="action-button" type="button">Match starten</button>
                     </article>
                 </div>
             </section>
 
-            <section id="deck-ranking-panel" class="deck-ranking-panel is-hidden" aria-live="polite">
-                <div class="deck-ranking-header">
-                    <h4>Deck-Ranking</h4>
-                    <label class="deck-ranking-window-label">
-                        Zeitraum
-                        <select id="deck-ranking-window" class="deck-ranking-window-select">
-                            <option value="today">Heute</option>
-                            <option value="week">Letzte 7 Tage</option>
-                            <option value="all" selected>Gesamt</option>
-                        </select>
-                    </label>
-                </div>
-                <div class="deck-ranking-grid">
-                    <article class="deck-ranking-card">
-                        <h4>Top beliebt</h4>
-                        <ol id="deck-ranking-top-liked" class="deck-ranking-list"></ol>
-                    </article>
-                    <article class="deck-ranking-card">
-                        <h4>Meist gespielt</h4>
-                        <ol id="deck-ranking-most-played" class="deck-ranking-list"></ol>
-                    </article>
-                </div>
-            </section>
-
-            <div id="deck-list" class="deck-list"></div>
-
-            <section class="saved-games-panel">
-                <div class="saved-games-header">
+            <div id="main-stats-drawer" class="main-drawer is-hidden">
+                <div class="main-drawer-header">
                     <div>
-                        <p class="eyebrow">Spielstaende</p>
-                        <h3>Fortsetzen</h3>
+                        <p class="eyebrow">Übersicht</p>
+                        <h3>Statistik &amp; Ranking</h3>
                     </div>
-                    <span id="save-count-pill" class="deck-count-pill">0 Saves</span>
+
+                    <button
+                        id="close-stats-drawer"
+                        class="drawer-close-button"
+                        type="button"
+                        aria-label="Schließen"
+                    >
+                        ×
+                    </button>
                 </div>
-                <div id="saved-games-list" class="saved-games-list"></div>
-            </section>
+
+                <section id="player-stats-panel" class="player-stats-panel is-hidden" aria-live="polite">
+                    <div class="player-stats-headline">Deine Statistik</div>
+                    <p id="player-stats-global" class="player-stats-global">Gesamt: 0 gewonnen / 0 verloren</p>
+                    <ul id="player-stats-opponents" class="player-stats-opponents"></ul>
+                </section>
+
+                <section id="deck-ranking-panel" class="deck-ranking-panel is-hidden" aria-live="polite">
+                    <div class="deck-ranking-header">
+                        <h4>Deck-Ranking</h4>
+
+                        <label class="deck-ranking-window-label">
+                            Zeitraum
+                            <select id="deck-ranking-window" class="deck-ranking-window-select">
+                                <option value="today">Heute</option>
+                                <option value="week">Letzte 7 Tage</option>
+                                <option value="all" selected>Gesamt</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="deck-ranking-grid">
+                        <article class="deck-ranking-card">
+                            <h4>Top beliebt</h4>
+                            <ol id="deck-ranking-top-liked" class="deck-ranking-list"></ol>
+                        </article>
+
+                        <article class="deck-ranking-card">
+                            <h4>Meist gespielt</h4>
+                            <ol id="deck-ranking-most-played" class="deck-ranking-list"></ol>
+                        </article>
+                    </div>
+                </section>
+            </div>
+
+            <div id="main-saves-drawer" class="main-drawer is-hidden">
+                <div class="main-drawer-header">
+                    <div>
+                        <p class="eyebrow">Spielstände</p>
+                        <h3>Partie fortsetzen</h3>
+                    </div>
+
+                    <button
+                        id="close-saves-drawer"
+                        class="drawer-close-button"
+                        type="button"
+                        aria-label="Schließen"
+                    >
+                        ×
+                    </button>
+                </div>
+
+                <section class="saved-games-panel">
+                    <div class="saved-games-header">
+                        <div>
+                            <p class="eyebrow">Spielstände</p>
+                            <h3>Fortsetzen</h3>
+                        </div>
+
+                        <span id="save-count-pill" class="deck-count-pill">0 Saves</span>
+                    </div>
+
+                    <div id="saved-games-list" class="saved-games-list"></div>
+                </section>
+            </div>
         </section>
 
         <section id="game-area" class="game-area is-hidden">

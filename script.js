@@ -3790,3 +3790,91 @@ function renderRogueliteShopInfo() {
     hint.textContent = info.text;
     hint.classList.remove("is-hidden");
 }
+
+// ============================================================
+// Hauptmenü: Statistik / Saves Drawer
+// ============================================================
+
+const menuStatsButton =
+    document.getElementById('menu-stats-button');
+
+const menuSavesButton =
+    document.getElementById('menu-saves-button');
+
+const statsDrawer =
+    document.getElementById('main-stats-drawer');
+
+const savesDrawer =
+    document.getElementById('main-saves-drawer');
+
+const closeStatsDrawer =
+    document.getElementById('close-stats-drawer');
+
+const closeSavesDrawer =
+    document.getElementById('close-saves-drawer');
+
+
+function closeMainDrawers() {
+    statsDrawer?.classList.add('is-hidden');
+    savesDrawer?.classList.add('is-hidden');
+}
+
+
+function closeAccountMenu() {
+    const menu =
+        document.querySelector('.account-menu');
+
+    if (menu) {
+        menu.removeAttribute('open');
+    }
+}
+
+
+menuStatsButton?.addEventListener(
+    'click',
+    () => {
+        const willOpen =
+            statsDrawer?.classList.contains('is-hidden');
+
+        closeMainDrawers();
+
+        if (willOpen) {
+            statsDrawer?.classList.remove('is-hidden');
+        }
+
+        closeAccountMenu();
+    }
+);
+
+
+menuSavesButton?.addEventListener(
+    'click',
+    () => {
+        const willOpen =
+            savesDrawer?.classList.contains('is-hidden');
+
+        closeMainDrawers();
+
+        if (willOpen) {
+            savesDrawer?.classList.remove('is-hidden');
+        }
+
+        closeAccountMenu();
+    }
+);
+
+
+closeStatsDrawer?.addEventListener(
+    'click',
+    () => {
+        statsDrawer?.classList.add('is-hidden');
+    }
+);
+
+
+closeSavesDrawer?.addEventListener(
+    'click',
+    () => {
+        savesDrawer?.classList.add('is-hidden');
+    }
+);
